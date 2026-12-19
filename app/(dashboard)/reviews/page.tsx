@@ -89,7 +89,7 @@ export default function ReviewsPage() {
                       <div>
                         <div className="flex items-center gap-1 text-lg font-bold text-[#1E1E1E]">
                           {item.averageRating.toFixed(1)}
-                          <Star className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]" />
+                          <Star className="h-4 w-4 fill-[#16A34A] text-[#16A34A]" />
                         </div>
                         <p className="text-[11px] text-[#718096]">Durchschnitt</p>
                       </div>

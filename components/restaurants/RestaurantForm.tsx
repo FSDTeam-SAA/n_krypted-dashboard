@@ -21,6 +21,12 @@ import {
 } from "./RestaurantDetailsFields";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { SignatureDraft } from "@/lib/api";
+import {
+  isSignaturePosition,
+  signaturePositionOccupant,
+  signaturePositionRequiredMessage,
+  signaturePositionTakenMessage,
+} from "@/lib/signature-order";
 import { toast } from "sonner";
 
 const LocationPickerMap = dynamic(() => import("./LocationPickerMap"), {
@@ -107,6 +113,19 @@ export function RestaurantForm({
     ) {
       toast.error("Bitte 1–3 vollständige Signature-Gerichte hinzufügen.");
       return;
+    }
+    if (!isEditing && !includeOwner) {
+      for (const dish of signatureDishes) {
+        if (!isSignaturePosition(dish.signatureOrder)) {
+          toast.error(signaturePositionRequiredMessage);
+          return;
+        }
+        const occupant = signaturePositionOccupant(signatureDishes, dish.signatureOrder, dish.clientId);
+        if (occupant) {
+          toast.error(signaturePositionTakenMessage(dish.signatureOrder, occupant.name));
+          return;
+        }
+      }
     }
     if (photos.length > 10) {
       toast.error("Maximal 10 Restaurantfotos.");

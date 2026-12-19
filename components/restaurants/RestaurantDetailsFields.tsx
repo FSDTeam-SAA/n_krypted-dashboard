@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
+import { signaturePositionOccupant, signaturePositions } from "@/lib/signature-order";
 
 export const restaurantDefaults = (
   r?: RestaurantItem | null,
@@ -232,6 +233,29 @@ export function SignatureRegistration({
               value={dish.price}
               onChange={(e) => update(index, { price: Number(e.target.value) })}
             />
+          </label>
+          <label>
+            Position
+            <select
+              required
+              className="block w-full rounded border p-2"
+              value={dish.signatureOrder ?? ""}
+              onChange={(e) =>
+                update(index, { signatureOrder: e.target.value ? Number(e.target.value) : undefined })
+              }
+            >
+              <option value="" disabled>
+                Position wählen
+              </option>
+              {signaturePositions.map((position) => {
+                const occupant = signaturePositionOccupant(value, position, dish.clientId);
+                return (
+                  <option key={position} value={position}>
+                    {occupant ? `${position} – belegt durch ${occupant.name || "anderes Gericht"}` : `${position}`}
+                  </option>
+                );
+              })}
+            </select>
           </label>
           <label>
             1–4 Fotos

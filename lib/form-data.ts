@@ -12,6 +12,8 @@ export const buildDishFormData = (data: DishPayload): FormData => {
   if (data.leadImageIndex !== undefined) formData.append('leadImageIndex', String(data.leadImageIndex));
   formData.append('preparationProcess', data.preparationProcess ?? '');
   formData.append('isSignatureDish', String(Boolean(data.isSignatureDish)));
+  if (data.isSignatureDish && data.signatureOrder != null) formData.append('signatureOrder', String(data.signatureOrder));
+  if (data.isSignatureDish && data.swapSignatureOrder) formData.append('swapSignatureOrder', 'true');
   formData.append('isActive', String(data.isActive ?? true));
   formData.append('existingImages', JSON.stringify(data.images ?? []));
   data.imageFiles?.forEach((file) => formData.append('images', file));
@@ -40,7 +42,7 @@ export const buildRestaurantFormData = (data: RestaurantPayload | AdminRestauran
     formData.append('restaurantImageCount', String(offset));
     const dishes = data.signatureDishes.map(({ imageFiles, ...draft }) => {
       const imageIndexes = imageFiles.map((file) => { formData.append('images', file); return offset++; });
-      return { name: draft.name, description: draft.description, price: draft.price, imageIndexes };
+      return { name: draft.name, description: draft.description, price: draft.price, signatureOrder: draft.signatureOrder, imageIndexes };
     });
     formData.append('signatureDishes', JSON.stringify(dishes));
   }

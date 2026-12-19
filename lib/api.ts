@@ -133,7 +133,15 @@ export interface CategoryItem {
 
 export type PhotoCategory = "interior" | "exterior" | "other";
 
+/** The restaurant's full menu: one PDF or one image. */
+export interface RestaurantMenu {
+  url: string;
+  type: "pdf" | "image";
+  uploadedAt?: string;
+}
+
 export interface RestaurantItem {
+  menu?: RestaurantMenu | null;
   categories?: string[];
   contactEmail?: string;
   contactPhone?: string;
@@ -189,6 +197,8 @@ export interface DishItem {
   ingredients?: string[];
   preparationProcess?: string;
   isSignatureDish: boolean;
+  /** Position (1-3) among the restaurant's signature dishes; null when not a signature dish. */
+  signatureOrder?: number | null;
   isActive: boolean;
 }
 
@@ -222,7 +232,7 @@ export interface RestaurantPayload {
 }
 
 export interface OpeningHour { day: string; open: string; close: string; closed: boolean }
-export interface SignatureDraft { clientId?: string; name: string; description: string; price: number; imageFiles: File[] }
+export interface SignatureDraft { clientId?: string; name: string; description: string; price: number; imageFiles: File[]; signatureOrder?: number }
 export interface CatalogEntry { _id: string; kind: 'city' | 'tag'; name: string; country: string; active: boolean }
 export interface AppSettings { instagramUrl: string; tiktokUrl: string; contactEmail: string; contactPhone: string; contactAddress: string; showTeamReviews: boolean }
 export interface PromotionItem { _id: string; restaurant: { _id: string; name: string }; dish?: { _id: string; name: string }; title: string; text: string; bannerUrl: string; discountType: 'none' | 'percent' | 'amount'; discountValue: number; startsAt: string; endsAt: string; active: boolean }
@@ -260,6 +270,9 @@ export interface DishPayload {
   ingredients?: string[];
   preparationProcess?: string;
   isSignatureDish?: boolean;
+  signatureOrder?: number | null;
+  /** On edit: when the position is taken, give that dish this dish's old position. */
+  swapSignatureOrder?: boolean;
   isActive?: boolean;
 }
 
@@ -682,6 +695,18 @@ export const restaurantApi = {
   },
   deleteDish: async (id: string, dishId: string): Promise<RestaurantItem> => {
     const response = await api.delete(`/restaurants/${id}/dishes/${dishId}`);
+    return mapRestaurant(response.data.restaurant);
+  },
+  uploadMenu: async (id: string, file: File): Promise<RestaurantItem> => {
+    const formData = new FormData();
+    formData.append("menu", file);
+    const response = await api.post(`/restaurants/${id}/menu`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return mapRestaurant(response.data.restaurant);
+  },
+  deleteMenu: async (id: string): Promise<RestaurantItem> => {
+    const response = await api.delete(`/restaurants/${id}/menu`);
     return mapRestaurant(response.data.restaurant);
   },
   toggleStatus: async (id: string) =>

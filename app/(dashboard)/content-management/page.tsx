@@ -124,7 +124,8 @@ export default function ContentManagement() {
   });
   const [review, setReview] = useState({
     comment: "",
-    rating: 5,
+    // No stars preselected: the admin has to pick a rating.
+    rating: 0,
     dishId: "",
     status: "active",
   });
@@ -177,7 +178,7 @@ export default function ContentManagement() {
       safetyComment: r?.safetyComment || "",
       safetyDisclaimer: r?.safetyDisclaimer || "",
     });
-    setReview({ comment: "", rating: 5, dishId: "", status: "active" });
+    setReview({ comment: "", rating: 0, dishId: "", status: "active" });
   };
   const restaurantSelect = (value: string, change: (id: string) => void) => (
     <Field label="Restaurant">
@@ -425,13 +426,17 @@ export default function ContentManagement() {
                 className="space-y-6"
                 onSubmit={(e) => {
                   e.preventDefault();
+                  if (review.rating < 1) {
+                    toast.error("Bitte eine Sternebewertung auswählen.");
+                    return;
+                  }
                   void run(async () => {
                     await featureApi.teamReview({
                       ...review,
                       dishId: review.dishId || undefined,
                       restaurantId,
                     });
-                    setReview({ ...review, comment: "" });
+                    setReview({ ...review, comment: "", rating: 0 });
                   }, "restaurant-review-list");
                 }}
               >
@@ -458,7 +463,7 @@ export default function ContentManagement() {
                   <div className="space-y-2">
                     <span className="text-sm font-medium text-[#334155]">Sterne</span>
                     <div role="group" aria-label="Sternebewertung" className="flex h-11 items-center gap-1">
-                      {[1, 2, 3, 4, 5].map((rating) => <button key={rating} type="button" aria-label={`${rating} ${rating === 1 ? "Stern" : "Sterne"}`} aria-pressed={review.rating === rating} onClick={() => setReview({ ...review, rating })} className="rounded-lg p-1.5 transition-colors hover:bg-[#FFF8DF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0097A7]"><Star aria-hidden="true" className={cn("h-6 w-6", rating <= review.rating ? "fill-[#F5BC35] text-[#F5BC35]" : "text-[#CBD5E1]")} /></button>)}
+                      {[1, 2, 3, 4, 5].map((rating) => <button key={rating} type="button" aria-label={`${rating} ${rating === 1 ? "Stern" : "Sterne"}`} aria-pressed={review.rating === rating} onClick={() => setReview({ ...review, rating })} className="rounded-lg p-1.5 transition-colors hover:bg-[#F0FDF4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0097A7]"><Star aria-hidden="true" className={cn("h-6 w-6", rating <= review.rating ? "fill-[#16A34A] text-[#16A34A]" : "text-[#CBD5E1]")} /></button>)}
                       <span className="ml-2 text-sm font-semibold text-[#64748B]">{review.rating}/5</span>
                     </div>
                   </div>

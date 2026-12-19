@@ -17,6 +17,15 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import { RichContent } from '@/components/ui/rich-content';
+import { MenuManager } from "./MenuManager";
+import {
+  canSwapSignaturePosition,
+  isSignaturePosition,
+  signaturePositionOccupant,
+  signaturePositionRequiredMessage,
+  signaturePositions,
+  signaturePositionTakenMessage,
+} from "@/lib/signature-order";
 
 const maxDishImages = 6;
 
@@ -38,6 +47,7 @@ const emptyDish: DishPayload = {
   ingredients: [],
   preparationProcess: "",
   isSignatureDish: false,
+  signatureOrder: null,
   isActive: true,
 };
 
@@ -111,6 +121,16 @@ export function DishManager({ restaurant }: { restaurant: RestaurantItem }) {
       toast.error("Maximal 3 Signature-Gerichte pro Restaurant.");
       return;
     }
+    if (form.isSignatureDish) {
+      if (!isSignaturePosition(form.signatureOrder)) {
+        toast.error(signaturePositionRequiredMessage);
+        return;
+      }
+      if (positionOccupant && !(canSwap && form.swapSignatureOrder)) {
+        toast.error(signaturePositionTakenMessage(form.signatureOrder, positionOccupant.name));
+        return;
+      }
+    }
     if ((form.images?.length ?? 0) + (form.imageFiles?.length ?? 0) === 0) {
       toast.error("Bitte laden Sie mindestens ein Gerichtsbild hoch.");
       return;
@@ -119,6 +139,8 @@ export function DishManager({ restaurant }: { restaurant: RestaurantItem }) {
       ...form,
       leadImageIndex: Math.min(form.leadImageIndex || 0, (form.images?.length || 0) + (form.imageFiles?.length || 0) - 1),
       name: form.name.trim(),
+      signatureOrder: form.isSignatureDish ? form.signatureOrder : null,
+      swapSignatureOrder: Boolean(positionOccupant && canSwap && form.swapSignatureOrder),
       // Raw input is split here so typing spaces works and empty labels
       // (e.g. a trailing comma) are not rejected by the backend.
       tags: (form.tags ?? [])
@@ -155,6 +177,7 @@ export function DishManager({ restaurant }: { restaurant: RestaurantItem }) {
       ingredients: dish.ingredients ?? [],
       preparationProcess: dish.preparationProcess ?? "",
       isSignatureDish: dish.isSignatureDish,
+      signatureOrder: dish.signatureOrder ?? null,
       isActive: dish.isActive,
     });
     clearNewPreviews();
@@ -215,6 +238,12 @@ export function DishManager({ restaurant }: { restaurant: RestaurantItem }) {
   const signatureCount = restaurant.dishes.filter(
     (dish) => dish.isSignatureDish
   ).length;
+  const positionOccupant =
+    form.isSignatureDish && isSignaturePosition(form.signatureOrder)
+      ? signaturePositionOccupant(restaurant.dishes, form.signatureOrder, editing?._id)
+      : undefined;
+  const swapFrom = editing?.isSignatureDish ? editing.signatureOrder : null;
+  const canSwap = canSwapSignaturePosition(swapFrom, form.signatureOrder);
 
   return (
     <section className="space-y-5">
@@ -230,12 +259,15 @@ export function DishManager({ restaurant }: { restaurant: RestaurantItem }) {
             Gerichte erstellen, bearbeiten, veröffentlichen und als besondere Spezialität markieren.
           </p>
         </div>
-        <Button type="button" size="sm" onClick={openCreateForm}>
-          <span className="inline-flex items-center">
-            <Plus className="mr-1 h-4 w-4" />
-            <span>Gericht hinzufügen</span>
-          </span>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <MenuManager restaurant={restaurant} onUpdated={updateRestaurantCaches} />
+          <Button type="button" size="sm" onClick={openCreateForm}>
+            <span className="inline-flex items-center">
+              <Plus className="mr-1 h-4 w-4" />
+              <span>Gericht hinzufügen</span>
+            </span>
+          </Button>
+        </div>
       </div>
 
       <Modal
@@ -432,6 +464,64 @@ export function DishManager({ restaurant }: { restaurant: RestaurantItem }) {
                 <small className="text-[#718096]">Als besondere Spezialität hervorheben (maximal 3 pro Restaurant).</small>
               </span>
             </label>
+            {form.isSignatureDish && (
+              <label className="flex flex-col gap-1.5 rounded-xl border border-[#FEEFB3] bg-white p-3 text-xs font-semibold text-[#334155]">
+                <span>Position unter den Signature-Gerichten</span>
+                <select
+                  required
+                  className="block w-full rounded border p-2 text-sm font-normal"
+                  value={form.signatureOrder ?? ""}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      signatureOrder: event.target.value ? Number(event.target.value) : null,
+                      swapSignatureOrder: false,
+                    })
+                  }
+                >
+                  <option value="" disabled>
+                    Position wählen
+                  </option>
+                  {signaturePositions.map((position) => {
+                    const occupant = signaturePositionOccupant(restaurant.dishes, position, editing?._id);
+                    return (
+                      <option key={position} value={position}>
+                        {occupant ? `${position} – belegt durch ${occupant.name}` : `${position}`}
+                      </option>
+                    );
+                  })}
+                </select>
+                {positionOccupant && isSignaturePosition(form.signatureOrder) && (
+                  canSwap && form.swapSignatureOrder ? (
+                    <small className="font-normal text-[#007E93]">
+                      Positionen werden getauscht: „{positionOccupant.name}“ wechselt auf Position {swapFrom}.{" "}
+                      <button
+                        type="button"
+                        className="font-semibold underline"
+                        onClick={() => setForm({ ...form, swapSignatureOrder: false })}
+                      >
+                        Rückgängig
+                      </button>
+                    </small>
+                  ) : (
+                    <>
+                      <small className="font-normal text-red-600">
+                        {signaturePositionTakenMessage(form.signatureOrder, positionOccupant.name)}
+                      </small>
+                      {canSwap && (
+                        <button
+                          type="button"
+                          className="self-start rounded-lg border border-[#0097A7] px-3 py-1.5 text-xs font-semibold text-[#0097A7] hover:bg-[#ECFAFC]"
+                          onClick={() => setForm({ ...form, swapSignatureOrder: true })}
+                        >
+                          Positionen tauschen („{positionOccupant.name}“ → Position {swapFrom})
+                        </button>
+                      )}
+                    </>
+                  )
+                )}
+              </label>
+            )}
             <label className="flex items-start gap-3 rounded-xl border border-[#FEEFB3] bg-white p-3 text-sm font-medium">
               <input
                 type="checkbox"
@@ -517,6 +607,11 @@ export function DishManager({ restaurant }: { restaurant: RestaurantItem }) {
                   {dish.isSignatureDish && (
                     <span className="rounded-full bg-[#FFF3BF] px-2 py-1 text-[11px] font-semibold text-[#7A5D00]">
                       Signature-Gericht
+                    </span>
+                  )}
+                  {dish.isSignatureDish && (
+                    <span className="rounded-full bg-[#FFF3BF] px-2 py-1 text-[11px] font-semibold text-[#7A5D00]">
+                      {dish.signatureOrder ? `Position ${dish.signatureOrder}` : "Ohne Position"}
                     </span>
                   )}
                   <span

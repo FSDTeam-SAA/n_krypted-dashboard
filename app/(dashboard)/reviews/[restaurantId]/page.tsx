@@ -116,7 +116,7 @@ export default function RestaurantReviewsPage() {
                   <div className="rounded-xl bg-[#FFF8E2] px-4 py-2">
                     <div className="flex items-center gap-1 text-lg font-bold text-[#1E1E1E]">
                       {(restaurant?.rating ?? 0).toFixed(1)}
-                      <Star className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]" />
+                      <Star className="h-4 w-4 fill-[#16A34A] text-[#16A34A]" />
                     </div>
                     <p className="text-[11px] text-[#718096]">Durchschnitt</p>
                   </div>
@@ -201,7 +201,7 @@ export default function RestaurantReviewsPage() {
           <div className="flex gap-1">
             {[1, 2, 3, 4, 5].map((value) => (
               <button key={value} type="button" onClick={() => setRating(value)} className="rounded-lg p-1">
-                <Star className={`h-7 w-7 ${value <= rating ? "fill-[#F59E0B] text-[#F59E0B]" : "text-gray-300"}`} />
+                <Star className={`h-7 w-7 ${value <= rating ? "fill-[#16A34A] text-[#16A34A]" : "text-gray-300"}`} />
               </button>
             ))}
           </div>
